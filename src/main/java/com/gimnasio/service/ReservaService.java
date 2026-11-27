@@ -1,9 +1,9 @@
-
 package com.gimnasio.service;
 
 import com.gimnasio.model.Clase;
 import com.gimnasio.model.Reserva;
 import com.gimnasio.model.Usuario;
+import com.gimnasio.model.EstadoReserva;
 import com.gimnasio.repository.ClaseRepository;
 import com.gimnasio.repository.ReservaRepository;
 import com.gimnasio.repository.UsuarioRepository;
@@ -63,18 +63,18 @@ public class ReservaService {
         // Evitar que un cliente reserve dos veces la misma clase.
         boolean yaReservo = reservaRepository
                 .existsByClase_IdAndCliente_IdAndEstado(
-                        claseId, clienteId, "ACTIVA");
+                        claseId, clienteId, EstadoReserva.ACTIVA);
 
         if (yaReservo) {
             throw new IllegalArgumentException(
                     "Ya tienes una reserva activa para esta clase");
         }
 
-
         // Verificar si el cliente tiene otra reserva
         // activa que coincida con el horario de la clase.
         List<Reserva> reservasActivas = reservaRepository
-                .findByCliente_IdAndEstado(clienteId, "ACTIVA");
+                .findByCliente_IdAndEstado(
+                        clienteId, EstadoReserva.ACTIVA);
 
         for (Reserva reservaExistente : reservasActivas) {
 
@@ -96,10 +96,10 @@ public class ReservaService {
             }
         }
 
-
         // Contar las reservas que están activas.
         long ocupados = reservaRepository
-                .countByClase_IdAndEstado(claseId, "ACTIVA");
+                .countByClase_IdAndEstado(
+                        claseId, EstadoReserva.ACTIVA);
 
         // Verificar que todavía existan espacios disponibles.
         if (ocupados >= clase.getCapacidadMaxima()) {
@@ -112,11 +112,10 @@ public class ReservaService {
         reserva.setCliente(cliente);
         reserva.setClase(clase);
         reserva.setFechaReserva(LocalDateTime.now());
-        reserva.setEstado("ACTIVA");
+        reserva.setEstado(EstadoReserva.ACTIVA);
 
         return reservaRepository.save(reserva);
     }
-
 
     // Permite al cliente cancelar su propia reserva.
     @Transactional
@@ -134,7 +133,7 @@ public class ReservaService {
         }
 
         // Verificar que la reserva esté activa.
-        if (!"ACTIVA".equals(reserva.getEstado())) {
+        if (reserva.getEstado() != EstadoReserva.ACTIVA) {
             throw new IllegalArgumentException(
                     "Esta reserva ya fue cancelada");
         }
@@ -145,25 +144,22 @@ public class ReservaService {
         LocalDateTime inicioClase = LocalDateTime.of(
                 clase.getFecha(), clase.getHoraInicio());
 
-       // Permitir cancelar hasta 15 minutos después del inicio
+        // Permitir cancelar hasta 15 minutos después del inicio.
         LocalDateTime limiteCancelacion = inicioClase.plusMinutes(15);
 
         if (LocalDateTime.now().isAfter(limiteCancelacion)) {
-                throw new IllegalArgumentException(
-                "Solo puedes cancelar hasta 15 minutos después de iniciada la clase");
-}
+            throw new IllegalArgumentException(
+                    "Solo puedes cancelar hasta 15 minutos después de iniciada la clase");
+        }
 
         // Cambiar el estado para liberar el cupo.
-        reserva.setEstado("CANCELADA");
+        reserva.setEstado(EstadoReserva.CANCELADA);
 
         return reservaRepository.save(reserva);
     }
 
-
     // Consulta todas las reservas realizadas por un cliente.
-        public List<Reserva> listarPorCliente(Long clienteId) {
+    public List<Reserva> listarPorCliente(Long clienteId) {
         return reservaRepository.findByCliente_Id(clienteId);
-}
-
-
+    }
 }

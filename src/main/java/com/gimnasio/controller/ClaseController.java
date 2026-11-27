@@ -3,6 +3,7 @@ package com.gimnasio.controller;
 
 import com.gimnasio.model.Clase;
 import com.gimnasio.model.Usuario;
+import com.gimnasio.model.EstadoReserva;
 import com.gimnasio.repository.UsuarioRepository;
 import com.gimnasio.repository.ReservaRepository;
 import com.gimnasio.service.ClaseService;
@@ -71,7 +72,7 @@ public class ClaseController {
                 .stream()
                 .filter(clase -> clase.getEntrenador() != null
                         && clase.getEntrenador().getId()
-                        .equals(entrenador.getId()))
+                                .equals(entrenador.getId()))
                 .toList();
 
         // Calculamos los cupos ocupados y disponibles.
@@ -82,10 +83,9 @@ public class ClaseController {
 
             long cantidadOcupados = reservaRepository
                     .countByClase_IdAndEstado(
-                            clase.getId(), "ACTIVA");
+                            clase.getId(), EstadoReserva.ACTIVA);
 
-            long cantidadDisponibles =
-                    clase.getCapacidadMaxima() - cantidadOcupados;
+            long cantidadDisponibles = clase.getCapacidadMaxima() - cantidadOcupados;
 
             ocupados.put(clase.getId(), cantidadOcupados);
             disponibles.put(
@@ -225,8 +225,7 @@ public class ClaseController {
 
         List<Usuario> entrenadores = usuarioRepository.findAll()
                 .stream()
-                .filter(usuario ->
-                        "ENTRENADOR".equals(usuario.getRol()))
+                .filter(usuario -> "ENTRENADOR".equals(usuario.getRol()))
                 .toList();
 
         model.addAttribute("entrenadores", entrenadores);

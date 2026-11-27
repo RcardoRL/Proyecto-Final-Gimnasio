@@ -3,6 +3,7 @@ package com.gimnasio.controller;
 
 import com.gimnasio.model.Clase;
 import com.gimnasio.model.Usuario;
+import com.gimnasio.model.EstadoReserva;
 import com.gimnasio.repository.ClaseRepository;
 import com.gimnasio.repository.ReservaRepository;
 import com.gimnasio.repository.UsuarioRepository;
@@ -56,7 +57,8 @@ public class ReservaController {
                 for (Clase clase : clases) {
 
                         long ocupados = reservaRepository
-                                        .countByClase_IdAndEstado(clase.getId(), "ACTIVA");
+                                        .countByClase_IdAndEstado(
+                                                        clase.getId(), EstadoReserva.ACTIVA);
 
                         long disponibles = Math.max(
                                         0,

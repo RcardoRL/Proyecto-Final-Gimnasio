@@ -31,8 +31,9 @@ public class Reserva {
     private LocalDateTime fechaReserva;
 
     // Estado de la reserva: ACTIVA o CANCELADA.
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String estado = "ACTIVA";
+    private EstadoReserva estado = EstadoReserva.ACTIVA;
 
     public Reserva() {
     }
@@ -69,11 +70,11 @@ public class Reserva {
         this.fechaReserva = fechaReserva;
     }
 
-    public String getEstado() {
+    public EstadoReserva getEstado() {
         return estado;
     }
 
-    public void setEstado(String estado) {
+    public void setEstado(EstadoReserva estado) {
         this.estado = estado;
     }
 }
