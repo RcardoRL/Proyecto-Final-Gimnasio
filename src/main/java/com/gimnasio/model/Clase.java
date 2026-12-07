@@ -58,6 +58,11 @@ public class Clase {
     @Min(value = 1, message = "La capacidad debe ser al menos 1")
     private int capacidadMaxima;
 
+    // Estado actual de la clase.
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private EstadoClase estado = EstadoClase.PROGRAMADA;
+
     // Constructor vacío requerido por JPA para crear objetos de esta entidad.
     public Clase() {
     }
@@ -69,7 +74,7 @@ public class Clase {
      * Por ejemplo, si comienza a las 8:00, termina a las 9:00.
      *
      * @Transient indica que este valor no se almacena como columna
-     * independiente en la base de datos.
+     *            independiente en la base de datos.
      */
     @Transient
     public LocalTime getHoraFin() {
@@ -153,4 +158,15 @@ public class Clase {
     public void setCapacidadMaxima(int capacidadMaxima) {
         this.capacidadMaxima = capacidadMaxima;
     }
+
+    // Obtiene el estado de la clase.
+    public EstadoClase getEstado() {
+        return estado;
+    }
+
+    // Actualiza el estado de la clase.
+    public void setEstado(EstadoClase estado) {
+        this.estado = estado;
+    }
+
 }

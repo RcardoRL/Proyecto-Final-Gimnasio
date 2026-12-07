@@ -99,6 +99,21 @@
             color: #239b56;
             font-weight: bold;
         }
+
+        .programada {
+            color: #239b56;
+            font-weight: bold;
+        }
+
+        .finalizada {
+            color: #566573;
+            font-weight: bold;
+        }
+
+        .cancelada {
+            color: #c0392b;
+            font-weight: bold;
+        }
     </style>
 </head>
 
@@ -142,13 +157,16 @@
                         <th>Capacidad</th>
                         <th>Ocupados</th>
                         <th>Disponibles</th>
+                        <th>Estado</th>
                         <th>Acción</th>
                     </tr>
                 </thead>
 
                 <tbody>
 
-                    <tr th:each="clase : ${clases}">
+                    <tr th:each="clase : ${clases}"
+                        th:with="cancelada=${clase.estado.name() == 'CANCELADA'},
+             finalizada=${!T(java.time.LocalDateTime).of(clase.fecha, clase.horaInicio).plusHours(1).isAfter(T(java.time.LocalDateTime).now())}">
 
                         <td th:text="${clase.nombre}"></td>
 
@@ -173,9 +191,26 @@
                         </td>
 
                         <td>
+                            <span th:if="${cancelada}" class="cancelada">
+                                Cancelada
+                            </span>
 
-                            <form th:if="${usuario.rol == 'CLIENTE' and disponiblesPorClase[clase.id] > 0}"
-                                th:action="@{/reservas/crear/{id}(id=${clase.id})}" method="post">
+                            <span th:if="${!cancelada and finalizada}" class="finalizada">
+                                Finalizada
+                            </span>
+
+                            <span th:if="${!cancelada and !finalizada}" class="programada">
+                                Programada
+                            </span>
+                        </td>
+
+                        <td>
+
+                            <form th:if="${usuario.rol == 'CLIENTE'
+                  and !cancelada
+                  and !finalizada
+                  and disponiblesPorClase[clase.id] > 0}" th:action="@{/reservas/crear/{id}(id=${clase.id})}"
+                                method="post">
 
                                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
@@ -185,13 +220,24 @@
 
                             </form>
 
-                            <span th:if="${usuario.rol != 'CLIENTE' and disponiblesPorClase[clase.id] > 0}"
-                                style="color:#64748b;">
-                                Solo clientes
+                            <span th:if="${cancelada}" class="cancelada">
+                                No disponible
                             </span>
 
-                            <span th:if="${disponiblesPorClase[clase.id] == 0}" class="sin-cupo">
+                            <span th:if="${!cancelada and finalizada}" class="finalizada">
+                                No disponible
+                            </span>
+
+                            <span th:if="${!cancelada and !finalizada
+                  and disponiblesPorClase[clase.id] == 0}" class="sin-cupo">
                                 Sin cupos
+                            </span>
+
+                            <span th:if="${usuario.rol != 'CLIENTE'
+                  and !cancelada
+                  and !finalizada
+                  and disponiblesPorClase[clase.id] > 0}" style="color:#64748b;">
+                                Solo clientes
                             </span>
 
                         </td>
@@ -199,7 +245,7 @@
                     </tr>
 
                     <tr th:if="${#lists.isEmpty(clases)}">
-                        <td colspan="10">
+                        <td colspan="11">
                             No hay clases registradas actualmente.
                         </td>
                     </tr>

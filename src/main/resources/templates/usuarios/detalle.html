@@ -140,6 +140,12 @@
                 Ver clases
             </a>
 
+            <!-- Consultar las clases asignadas al entrenador -->
+            <a th:if="${usuario.rol == 'ENTRENADOR' and #authentication.name == usuario.username}"
+                th:href="@{/clases/mis-clases}" class="boton" style="background-color: #64748b;">
+                Mis clases asignadas
+            </a>
+
             <!-- Reservar clases: solo en el perfil propio del cliente -->
             <a th:if="${usuario.rol == 'CLIENTE' and #authentication.name == usuario.username}"
                 th:href="@{/reservas/clases}" class="boton" style="background-color: #198754;">

@@ -219,6 +219,59 @@ public class ClaseController {
     }
 
     /**
+     * Cancela una clase y sus reservas activas.
+     */
+    @PostMapping("/cancelar/{id}")
+    public String cancelar(
+            @PathVariable Long id,
+            Principal principal,
+            RedirectAttributes redirectAttributes) {
+
+        String destino = "redirect:/clases";
+
+        try {
+            // Identificar al usuario que inició sesión.
+            Usuario usuario = usuarioRepository
+                    .findByUsername(principal.getName())
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "No se encontró el usuario"));
+
+            if ("ENTRENADOR".equals(usuario.getRol())) {
+                destino = "redirect:/clases/mis-clases";
+            }
+
+            // Buscar la clase que se desea cancelar.
+            Clase clase = claseService.buscarPorId(id);
+
+            // Si es entrenador, verificar que tenga asignada la clase.
+            if ("ENTRENADOR".equals(usuario.getRol())) {
+
+                if (clase.getEntrenador() == null ||
+                        !clase.getEntrenador().getId()
+                                .equals(usuario.getId())) {
+
+                    throw new IllegalArgumentException(
+                            "No puedes cancelar una clase que no tienes asignada");
+                }
+            }
+
+            // Ejecutar la cancelación.
+            claseService.cancelarClase(id);
+
+            redirectAttributes.addFlashAttribute(
+                    "mensaje",
+                    "La clase y sus reservas fueron canceladas correctamente");
+
+        } catch (IllegalArgumentException e) {
+
+            redirectAttributes.addFlashAttribute(
+                    "error", e.getMessage());
+        }
+
+        return destino;
+    }
+
+    /**
      * Carga los usuarios que tienen el rol ENTRENADOR.
      */
     private void cargarEntrenadores(Model model) {

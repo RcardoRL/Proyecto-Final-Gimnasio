@@ -12,6 +12,10 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
     // Cuenta las reservas de una clase según su estado.
     long countByClase_IdAndEstado(Long claseId, EstadoReserva estado);
 
+    // Busca las reservas de una clase según su estado.
+    List<Reserva> findByClase_IdAndEstado(
+            Long claseId, EstadoReserva estado);
+
     // Verifica si un cliente ya tiene una reserva para esa clase según su estado.
     boolean existsByClase_IdAndCliente_IdAndEstado(
             Long claseId, Long clienteId, EstadoReserva estado);

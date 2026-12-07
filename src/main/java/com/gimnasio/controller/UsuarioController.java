@@ -28,11 +28,10 @@ public class UsuarioController {
         this.usuarioService = usuarioService;
     }
 
-    
-@GetMapping("/usuarios")
-public String listar(
-        @RequestParam(name = "q", required = false) String q,
-        Model model) {
+    @GetMapping("/usuarios")
+    public String listar(
+            @RequestParam(name = "q", required = false) String q,
+            Model model) {
 
         List<Usuario> usuarios = usuarioService.buscar(q);
 
@@ -42,135 +41,126 @@ public String listar(
         return "usuarios/lista";
     }
 
+    @GetMapping("/usuarios/nuevo")
+    public String mostrarFormulario(Model model) {
 
+        Usuario usuario = new Usuario();
 
-@GetMapping("/usuarios/nuevo")
-public String mostrarFormulario(Model model) {
-
-    Usuario usuario = new Usuario();
-
-    model.addAttribute("usuario", usuario);
-
-    return "usuarios/formulario";
-}
-
-// Acá se crea el Entrenador //
-
-@PreAuthorize("hasRole('ADMIN')")
-@PostMapping("/usuarios/guardar")
-public String guardar(
-        @Valid @ModelAttribute("usuario") Usuario usuario,
-        BindingResult result,
-        Model model) {
-
-    if (result.hasErrors()) {
-        return "usuarios/formulario";
-    }
-
-    try {
-        // Registrar al nuevo usuario como ENTRENADOR
-        usuarioService.registrarEntrenador(usuario);
-
-        // Regresar a Gestión de Usuarios
-        return "redirect:/usuarios";
-
-    } catch (IllegalArgumentException e) {
-
-        model.addAttribute("error", e.getMessage());
+        model.addAttribute("usuario", usuario);
 
         return "usuarios/formulario";
     }
-}
 
+    // Acá se crea el Entrenador //
 
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/usuarios/guardar")
+    public String guardar(
+            @Valid @ModelAttribute("usuario") Usuario usuario,
+            BindingResult result,
+            Model model) {
 
-@GetMapping("/usuarios/editar/{id}")
-public String mostrarFormularioEditar(
-        @PathVariable Long id,
-        Model model) {
+        if (result.hasErrors()) {
+            return "usuarios/formulario";
+        }
 
-    Usuario usuario = usuarioService.buscarPorId(id);
+        try {
+            // Registrar al nuevo usuario como ENTRENADOR
+            usuarioService.registrarEntrenador(usuario);
 
-    model.addAttribute("usuario", usuario);
+            // Regresar a Gestión de Usuarios
+            return "redirect:/usuarios";
 
-    return "usuarios/formulario";
-}
+        } catch (IllegalArgumentException e) {
 
+            model.addAttribute("error", e.getMessage());
 
-@PostMapping("/usuarios/actualizar/{id}")
-public String actualizar(
-        @PathVariable Long id,
-        @Valid @ModelAttribute("usuario") Usuario usuario,
-        BindingResult result,
-        Model model) {
+            return "usuarios/formulario";
+        }
+    }
 
-    // Mantener el ID del usuario que estamos editando
-    usuario.setId(id);
+    @GetMapping("/usuarios/editar/{id}")
+    public String mostrarFormularioEditar(
+            @PathVariable Long id,
+            Model model) {
 
-    // Verificar los errores de validación
-    if (result.hasErrors()) {
+        Usuario usuario = usuarioService.buscarPorId(id);
+
+        model.addAttribute("usuario", usuario);
+
         return "usuarios/formulario";
     }
 
-    try {
-        // Actualizar mediante la capa de servicio
-        usuarioService.actualizar(id, usuario);
+    @PostMapping("/usuarios/actualizar/{id}")
+    public String actualizar(
+            @PathVariable Long id,
+            @Valid @ModelAttribute("usuario") Usuario usuario,
+            BindingResult result,
+            Model model) {
 
-        // Regresar a la lista de usuarios
-        return "redirect:/usuarios";
+        // Mantener el ID del usuario que estamos editando
+        usuario.setId(id);
 
-    } catch (IllegalArgumentException e) {
+        // Verificar los errores de validación
+        if (result.hasErrors()) {
+            return "usuarios/formulario";
+        }
 
-        // Mostrar el error en el formulario
-        model.addAttribute("error", e.getMessage());
+        try {
+            // Actualizar mediante la capa de servicio
+            usuarioService.actualizar(id, usuario);
 
-        return "usuarios/formulario";
-    }
-}
+            // Regresar a la lista de usuarios
+            return "redirect:/usuarios";
 
+        } catch (IllegalArgumentException e) {
 
-@PreAuthorize("hasRole('ADMIN')")
-@GetMapping("/usuarios/{id}")
-public String verDetalleUsuario(
-        @PathVariable Long id,
-        Model model) {
+            // Mostrar el error en el formulario
+            model.addAttribute("error", e.getMessage());
 
-    // Buscar el usuario por su ID
-    Usuario usuario = usuarioService.buscarPorId(id);
-
-    // Si no existe, mostrar un mensaje
-    if (usuario == null) {
-        model.addAttribute(
-            "error",
-            "El usuario solicitado no existe"
-        );
-        return "usuarios/no-encontrado";
+            return "usuarios/formulario";
+        }
     }
 
-    // Enviar los datos a la vista de detalles
-    model.addAttribute("usuario", usuario);
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/usuarios/{id}")
+    public String verDetalleUsuario(
+            @PathVariable Long id,
+            Model model) {
 
-    return "usuarios/detalle";
-}
+        // Buscar el usuario por su ID
+        Usuario usuario = usuarioService.buscarPorId(id);
 
+        // Si no existe, mostrar un mensaje
+        if (usuario == null) {
+            model.addAttribute(
+                    "error",
+                    "El usuario solicitado no existe");
+            return "usuarios/no-encontrado";
+        }
 
-@GetMapping("/usuarios/mi-perfil")
-public String verMiPerfil(
-        Authentication authentication,
-        Model model) {
+        // Enviar los datos a la vista de detalles
+        model.addAttribute("usuario", usuario);
 
-    // Obtener el nombre del usuario autenticado
-    String username = authentication.getName();
+        return "usuarios/detalle";
+    }
 
-    // Buscar al usuario en la base de datos
-    Usuario usuario = usuarioService.buscarPorUsername(username);
+    @GetMapping("/usuarios/mi-perfil")
+    public String verMiPerfil(
+            Authentication authentication,
+            Model model) {
 
-    // Enviar sus datos a la pantalla de detalles
-    model.addAttribute("usuario", usuario);
+        // Obtener el nombre del usuario autenticado
+        String username = authentication.getName();
 
-    return "usuarios/detalle";
-}
+        // Buscar al usuario en la base de datos
+        Usuario usuario = usuarioService.buscarPorUsername(username);
 
+        // Enviar sus datos a la pantalla de detalles
+        model.addAttribute("usuario", usuario);
+
+        return "usuarios/detalle";
+    }
 
     // Mostrar formulario para editar el perfil propio
     @GetMapping("/usuarios/mi-perfil/editar")
@@ -190,7 +180,6 @@ public String verMiPerfil(
         return "usuarios/editar-perfil";
     }
 
-
     // Guardar los cambios del perfil del usuario autenticado
     @PostMapping("/usuarios/mi-perfil/actualizar")
     public String actualizarMiPerfil(
@@ -209,13 +198,11 @@ public String verMiPerfil(
                     email,
                     cedula,
                     telefono,
-                    nuevaPassword
-            );
+                    nuevaPassword);
 
             redirectAttributes.addFlashAttribute(
                     "mensaje",
-                    "¡Perfil actualizado correctamente!"
-            );
+                    "¡Perfil actualizado correctamente!");
 
             return "redirect:/usuarios/mi-perfil";
 
@@ -223,12 +210,10 @@ public String verMiPerfil(
 
             redirectAttributes.addFlashAttribute(
                     "error",
-                    e.getMessage()
-            );
+                    e.getMessage());
 
             return "redirect:/usuarios/mi-perfil/editar";
         }
     }
-
 
 }

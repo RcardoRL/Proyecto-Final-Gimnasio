@@ -7,6 +7,11 @@ import com.gimnasio.model.Usuario;
 import com.gimnasio.repository.ClaseRepository;
 import com.gimnasio.repository.UsuarioRepository;
 
+import com.gimnasio.model.EstadoClase;
+import com.gimnasio.model.EstadoReserva;
+import com.gimnasio.model.Reserva;
+import com.gimnasio.repository.ReservaRepository;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,12 +33,17 @@ public class ClaseService {
     // Repositorio para consultar los usuarios y entrenadores.
     private final UsuarioRepository usuarioRepository;
 
+    private final ReservaRepository reservaRepository;
+
     // Constructor para inyectar los repositorios.
     public ClaseService(
             ClaseRepository claseRepository,
-            UsuarioRepository usuarioRepository) {
+            UsuarioRepository usuarioRepository,
+            ReservaRepository reservaRepository) {
+
         this.claseRepository = claseRepository;
         this.usuarioRepository = usuarioRepository;
+        this.reservaRepository = reservaRepository;
     }
 
     /**
@@ -48,8 +58,7 @@ public class ClaseService {
      */
     public Clase buscarPorId(Long id) {
         return claseRepository.findById(id)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("La clase no existe"));
+                .orElseThrow(() -> new IllegalArgumentException("La clase no existe"));
     }
 
     /**
@@ -95,14 +104,48 @@ public class ClaseService {
     }
 
     /**
+     * Cancela una clase y todas sus reservas activas.
+     *
+     * Se conserva el historial de las reservas,
+     * cambiando únicamente sus estados.
+     */
+    @Transactional
+    public void cancelarClase(Long id) {
+
+        // Buscar la clase.
+        Clase clase = buscarPorId(id);
+
+        // Verificar que la clase no esté cancelada.
+        if (clase.getEstado() == EstadoClase.CANCELADA) {
+            throw new IllegalArgumentException(
+                    "La clase ya se encuentra cancelada");
+        }
+
+        // Cambiar el estado de la clase.
+        clase.setEstado(EstadoClase.CANCELADA);
+        claseRepository.save(clase);
+
+        // Buscar las reservas activas de esa clase.
+        List<Reserva> reservasActivas = reservaRepository.findByClase_IdAndEstado(
+                id, EstadoReserva.ACTIVA);
+
+        // Cancelar todas las reservas activas.
+        for (Reserva reserva : reservasActivas) {
+            reserva.setEstado(EstadoReserva.CANCELADA);
+        }
+
+        // Guardar los cambios de las reservas.
+        reservaRepository.saveAll(reservasActivas);
+    }
+
+    /**
      * Comprueba que el usuario seleccionado exista
      * y que tenga el rol de ENTRENADOR.
      */
     private void validarEntrenador(Long entrenadorId) {
 
         Usuario entrenador = usuarioRepository.findById(entrenadorId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("El entrenador no existe"));
+                .orElseThrow(() -> new IllegalArgumentException("El entrenador no existe"));
 
         if (!"ENTRENADOR".equals(entrenador.getRol())) {
             throw new IllegalArgumentException(
@@ -123,16 +166,13 @@ public class ClaseService {
         // Buscamos todas las clases del mismo entrenador.
         // Así también podemos revisar clases del día anterior
         // que podrían terminar después de medianoche.
-        List<Clase> clasesDelEntrenador =
-                claseRepository.findByEntrenador_Id(
-                        clase.getEntrenador().getId()
-                );
+        List<Clase> clasesDelEntrenador = claseRepository.findByEntrenador_Id(
+                clase.getEntrenador().getId());
 
         // Calculamos la fecha y hora de inicio de la nueva clase.
         LocalDateTime nuevaHoraInicio = LocalDateTime.of(
                 clase.getFecha(),
-                clase.getHoraInicio()
-        );
+                clase.getHoraInicio());
 
         // La duración de cada clase es de una hora.
         LocalDateTime nuevaHoraFin = nuevaHoraInicio.plusHours(1);
@@ -149,14 +189,12 @@ public class ClaseService {
             // Calculamos el inicio y final de la otra clase.
             LocalDateTime otraHoraInicio = LocalDateTime.of(
                     otraClase.getFecha(),
-                    otraClase.getHoraInicio()
-            );
+                    otraClase.getHoraInicio());
 
             LocalDateTime otraHoraFin = otraHoraInicio.plusHours(1);
 
             // Comprobamos si los dos horarios se superponen.
-            boolean existeTraslape =
-                    nuevaHoraInicio.isBefore(otraHoraFin) &&
+            boolean existeTraslape = nuevaHoraInicio.isBefore(otraHoraFin) &&
                     nuevaHoraFin.isAfter(otraHoraInicio);
 
             // Si existe un traslape, rechazamos el registro.

@@ -1,6 +1,6 @@
-
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -29,7 +29,8 @@
             margin-top: 20px;
         }
 
-        th, td {
+        th,
+        td {
             padding: 12px;
             border: 1px solid #ddd;
             text-align: left;
@@ -68,67 +69,175 @@
             color: #566573;
             padding: 15px;
         }
+
+        /* Botones pequeños para las acciones de la página */
+        .boton-accion {
+            display: inline-block;
+            padding: 7px 12px;
+            margin: 0;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 0.2s ease;
+        }
+
+        .boton-cancelar {
+            background-color: #dc3545;
+        }
+
+        .boton-cancelar:hover {
+            background-color: #b02a37;
+        }
+
+        .boton-sesion {
+            background-color: #64748b;
+        }
+
+        .boton-sesion:hover {
+            background-color: #475569;
+        }
+
+        /* Alinear los botones inferiores */
+        .acciones-finales {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .acciones-finales form {
+            display: inline-flex;
+            margin: 0;
+        }
+
+        .acciones-finales .boton-accion {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            min-height: 34px;
+        }
+
+        .boton-volver {
+            background-color: #2471a3;
+        }
+
+        .boton-volver:hover {
+            background-color: #1f618d;
+        }
     </style>
 </head>
 
 <body>
 
-<div class="contenedor">
+    <div class="contenedor">
 
-    <h1>Mis clases asignadas</h1>
+        <h1>Mis clases asignadas</h1>
 
-    <p>
-        Bienvenido, entrenador:
-        <strong th:text="${entrenador.nombre}"></strong>
-    </p>
+        <p th:if="${mensaje}" th:text="${mensaje}" style="color: green; font-weight: bold;">
+        </p>
 
-    <table>
-        <thead>
-            <tr>
-                <th>Nombre de la clase</th>
-                <th>Tipo</th>
-                <th>Fecha</th>
-                <th>Hora de inicio</th>
-                <th>Hora de finalización</th>
-                <th>Capacidad máxima</th>
-                <th>Cupos ocupados</th>
-                <th>Cupos disponibles</th>
-            </tr>
-        </thead>
+        <p th:if="${error}" th:text="${error}" style="color: red; font-weight: bold;">
+        </p>
 
-        <tbody>
-            <tr th:each="clase : ${clases}">
-                <td th:text="${clase.nombre}"></td>
-                <td th:text="${clase.tipo}"></td>
-                <td th:text="${clase.fecha}"></td>
-                <td th:text="${clase.horaInicio}"></td>
-                <td th:text="${clase.horaFin}"></td>
-                <td th:text="${clase.capacidadMaxima}"></td>
+        <p>
+            Bienvenido, entrenador:
+            <strong th:text="${entrenador.nombre}"></strong>
+        </p>
 
-                <td th:text="${ocupados[clase.id]}"></td>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nombre de la clase</th>
+                    <th>Tipo</th>
+                    <th>Fecha</th>
+                    <th>Hora de inicio</th>
+                    <th>Hora de finalización</th>
+                    <th>Capacidad máxima</th>
+                    <th>Cupos ocupados</th>
+                    <th>Cupos disponibles</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
 
-                <td th:text="${disponibles[clase.id]}"></td>
-            </tr>
+            <tbody>
+                <tr th:each="clase : ${clases}"
+                    th:with="cancelada=${clase.estado.name() == 'CANCELADA'},
+    finalizada=${!T(java.time.LocalDateTime).of(clase.fecha, clase.horaInicio).plusHours(1).isAfter(T(java.time.LocalDateTime).now())}">
+                    <td th:text="${clase.nombre}"></td>
+                    <td th:text="${clase.tipo}"></td>
+                    <td th:text="${clase.fecha}"></td>
+                    <td th:text="${clase.horaInicio}"></td>
+                    <td th:text="${clase.horaFin}"></td>
+                    <td th:text="${clase.capacidadMaxima}"></td>
 
-            <tr th:if="${#lists.isEmpty(clases)}">
-                <td colspan="8">
-                    No tienes clases asignadas actualmente.
-                </td>
-            </tr>
-        </tbody>
-    </table>
+                    <td th:text="${ocupados[clase.id]}"></td>
+                    <td th:text="${disponibles[clase.id]}"></td>
+                    <td>
+                        <span th:if="${cancelada}" style="color: #c0392b; font-weight: bold;">
+                            Cancelada
+                        </span>
 
-    <a th:href="@{/usuarios/mi-perfil}" class="boton azul">
-        Volver a mi perfil
-    </a>
+                        <span th:if="${!cancelada and finalizada}" style="color: #566573; font-weight: bold;">
+                            Finalizada
+                        </span>
 
-    <form th:action="@{/logout}" method="post" style="display:inline;">
-        <button type="submit" class="boton rojo">
-            Cerrar sesión
-        </button>
-    </form>
+                        <span th:if="${!cancelada and !finalizada}" style="color: #239b56; font-weight: bold;">
+                            Programada
+                        </span>
+                    </td>
 
-</div>
+                    <td>
+                        <form th:if="${!cancelada and !finalizada}" th:action="@{/clases/cancelar/{id}(id=${clase.id})}"
+                            method="post" onsubmit="return confirm('¿Está seguro de cancelar esta clase?');">
+
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+                            <button type="submit" class="boton-accion boton-cancelar">
+                                Cancelar clase
+                            </button>
+                        </form>
+
+                        <span th:if="${cancelada or finalizada}">
+                            No disponible
+                        </span>
+                    </td>
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(clases)}">
+                    <td colspan="10">
+                        No tienes clases asignadas actualmente.
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="acciones-finales">
+
+            <a th:href="@{/usuarios/mi-perfil}" class="boton-accion boton-volver">
+                Volver a mi perfil
+            </a>
+
+            <form th:action="@{/logout}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+                <button type="submit" class="boton-accion boton-sesion">
+                    Cerrar sesión
+                </button>
+            </form>
+
+        </div>
+
+    </div>
 
 </body>
+
 </html>
