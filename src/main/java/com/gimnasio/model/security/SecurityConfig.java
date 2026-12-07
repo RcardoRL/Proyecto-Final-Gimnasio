@@ -18,7 +18,6 @@ public class SecurityConfig {
     @Value("${app.security.enabled:true}")
     private boolean securityEnabled;
 
-
     // Seguridad principal del gimnasio
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http)
@@ -26,94 +25,88 @@ public class SecurityConfig {
 
         if (!securityEnabled) {
             http
-                .authorizeHttpRequests(auth -> auth
-                    .anyRequest().permitAll()
-                )
-                .csrf(csrf -> csrf.disable())
-                .headers(h -> h.frameOptions(f -> f.sameOrigin()));
+                    .authorizeHttpRequests(auth -> auth
+                            .anyRequest().permitAll())
+                    .csrf(csrf -> csrf.disable())
+                    .headers(h -> h.frameOptions(f -> f.sameOrigin()));
 
             return http.build();
         }
 
         http
-            .authorizeHttpRequests(auth -> auth
+                .authorizeHttpRequests(auth -> auth
 
-                // Rutas públicas
-                .requestMatchers(
-                    "/login",
-                    "/registro",
-                    "/recuperar-password",
-                    "/restablecer-password"
-                ).permitAll()
+                        // Rutas públicas
+                        .requestMatchers(
+                                "/login",
+                                "/registro",
+                                "/recuperar-password",
+                                "/restablecer-password")
+                        .permitAll()
 
-                // Consola H2
-                .requestMatchers("/h2-console/**")
-                .hasRole("ADMIN")
+                        // Consola H2
+                        .requestMatchers("/h2-console/**")
+                        .hasRole("ADMIN")
 
-                // Gestión administrativa
-                .requestMatchers(
-                    "/usuarios",
-                    "/usuarios/nuevo",
-                    "/usuarios/guardar",
-                    "/usuarios/editar/**",
-                    "/usuarios/actualizar/**"
-                ).hasRole("ADMIN")
+                        // Gestión administrativa
+                        .requestMatchers(
+                                "/usuarios",
+                                "/usuarios/nuevo",
+                                "/usuarios/guardar",
+                                "/usuarios/editar/**",
+                                "/usuarios/actualizar/**")
+                        .hasRole("ADMIN")
 
-                // Gestión de clases: administradores y entrenadores
-                .requestMatchers("/clases", "/clases/**")
-                .hasAnyRole("ADMIN", "ENTRENADOR")
+                        // Gestión de clases: administradores y entrenadores
+                        .requestMatchers("/clases", "/clases/**")
+                        .hasAnyRole("ADMIN", "ENTRENADOR")
 
-                .anyRequest().authenticated()
-            )
+                        // Consulta del estado de pago del propio cliente
+                        .requestMatchers("/pagos/mi-estado")
+                        .hasRole("CLIENTE")
 
-            .formLogin(form -> form
-                .loginPage("/login")
+                        // Gestión administrativa de pagos
+                        .requestMatchers("/pagos", "/pagos/**")
+                        .hasRole("ADMIN")
 
-                .successHandler((request, response, authentication) -> {
+                        .anyRequest().authenticated())
 
-                    boolean esAdmin = authentication.getAuthorities()
-                        .stream()
-                        .anyMatch(a ->
-                            a.getAuthority().equals("ROLE_ADMIN")
-                        );
+                .formLogin(form -> form
+                        .loginPage("/login")
 
-                    if (esAdmin) {
-                        response.sendRedirect(
-                            request.getContextPath() + "/usuarios"
-                        );
-                    } else {
-                        response.sendRedirect(
-                            request.getContextPath() + "/usuarios/mi-perfil"
-                        );
-                    }
-                })
+                        .successHandler((request, response, authentication) -> {
 
-                .failureHandler((request, response, exception) -> {
+                            boolean esAdmin = authentication.getAuthorities()
+                                    .stream()
+                                    .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
 
-                    if (exception instanceof DisabledException) {
-                        response.sendRedirect(
-                            request.getContextPath() + "/login?desactivado"
-                        );
-                    } else {
-                        response.sendRedirect(
-                            request.getContextPath() + "/login?error"
-                        );
-                    }
-                })
-            )
+                            if (esAdmin) {
+                                response.sendRedirect(
+                                        request.getContextPath() + "/usuarios");
+                            } else {
+                                response.sendRedirect(
+                                        request.getContextPath() + "/usuarios/mi-perfil");
+                            }
+                        })
 
-            .logout(logout -> logout
-                .logoutSuccessUrl("/login?logout")
-                .permitAll()
-            )
+                        .failureHandler((request, response, exception) -> {
 
-            .csrf(csrf ->
-                csrf.ignoringRequestMatchers("/h2-console/**")
-            )
+                            if (exception instanceof DisabledException) {
+                                response.sendRedirect(
+                                        request.getContextPath() + "/login?desactivado");
+                            } else {
+                                response.sendRedirect(
+                                        request.getContextPath() + "/login?error");
+                            }
+                        }))
 
-            .headers(h ->
-                h.frameOptions(f -> f.sameOrigin())
-            );
+                .logout(logout -> logout
+                        .logoutSuccessUrl("/login?logout")
+                        .permitAll())
+
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
+
+                .headers(h -> h.frameOptions(f -> f.sameOrigin()));
 
         return http.build();
     }

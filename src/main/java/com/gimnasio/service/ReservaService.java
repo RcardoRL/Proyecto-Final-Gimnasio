@@ -21,15 +21,18 @@ public class ReservaService {
         private final ReservaRepository reservaRepository;
         private final ClaseRepository claseRepository;
         private final UsuarioRepository usuarioRepository;
+        private final PagoService pagoService;
 
         public ReservaService(
                         ReservaRepository reservaRepository,
                         ClaseRepository claseRepository,
-                        UsuarioRepository usuarioRepository) {
+                        UsuarioRepository usuarioRepository,
+                        PagoService pagoService) {
 
                 this.reservaRepository = reservaRepository;
                 this.claseRepository = claseRepository;
                 this.usuarioRepository = usuarioRepository;
+                this.pagoService = pagoService;
         }
 
         // Registra una reserva para un cliente.
@@ -44,6 +47,12 @@ public class ReservaService {
                 if (!"CLIENTE".equals(cliente.getRol())) {
                         throw new IllegalArgumentException(
                                         "Solamente los clientes pueden reservar clases");
+                }
+
+                // R1: Verificar que el cliente esté al día con sus pagos.
+                if (!pagoService.estaAlDia(clienteId)) {
+                        throw new IllegalArgumentException(
+                                        "No puedes reservar clases porque tienes pagos pendientes");
                 }
 
                 // Buscar la clase seleccionada.
@@ -163,8 +172,52 @@ public class ReservaService {
                 return reservaRepository.save(reserva);
         }
 
+        // R8: Permite al administrador cancelar cualquier reserva activa.
+        @Transactional
+        public Reserva cancelarComoAdmin(Long reservaId) {
+
+                // Buscar la reserva.
+                Reserva reserva = reservaRepository.findById(reservaId)
+                                .orElseThrow(() -> new IllegalArgumentException(
+                                                "La reserva no existe"));
+
+                // Verificar que la reserva esté activa.
+                if (reserva.getEstado() != EstadoReserva.ACTIVA) {
+                        throw new IllegalArgumentException(
+                                        "Esta reserva ya fue cancelada");
+                }
+
+                // Cambiar el estado de la reserva y liberar el cupo.
+                reserva.setEstado(EstadoReserva.CANCELADA);
+
+                return reservaRepository.save(reserva);
+        }
+
         // Consulta todas las reservas realizadas por un cliente.
         public List<Reserva> listarPorCliente(Long clienteId) {
                 return reservaRepository.findByCliente_Id(clienteId);
+        }
+
+        // Consulta las reservas aplicando filtros de clase y estado.
+        public List<Reserva> listarReservas(Long claseId, EstadoReserva estado) {
+
+                // Filtrar por clase y estado.
+                if (claseId != null && estado != null) {
+                        return reservaRepository.findByClase_IdAndEstado(
+                                        claseId, estado);
+                }
+
+                // Filtrar únicamente por clase.
+                if (claseId != null) {
+                        return reservaRepository.findByClase_Id(claseId);
+                }
+
+                // Filtrar únicamente por estado.
+                if (estado != null) {
+                        return reservaRepository.findByEstado(estado);
+                }
+
+                // Si no hay filtros, mostrar todas las reservas.
+                return reservaRepository.findAll();
         }
 }

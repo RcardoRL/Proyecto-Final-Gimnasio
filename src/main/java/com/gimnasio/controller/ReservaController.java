@@ -147,4 +147,55 @@ public class ReservaController {
 
                 return "redirect:/reservas/mis-reservas";
         }
+
+        // R8: Permite al administrador cancelar cualquier reserva activa.
+        @PreAuthorize("hasRole('ADMIN')")
+        @PostMapping("/admin/cancelar/{reservaId}")
+        public String cancelarComoAdmin(
+                        @PathVariable Long reservaId,
+                        RedirectAttributes redirectAttributes) {
+
+                try {
+                        reservaService.cancelarComoAdmin(reservaId);
+
+                        redirectAttributes.addFlashAttribute(
+                                        "mensaje",
+                                        "La reserva fue cancelada correctamente");
+
+                } catch (IllegalArgumentException e) {
+
+                        redirectAttributes.addFlashAttribute(
+                                        "error", e.getMessage());
+                }
+
+                return "redirect:/reservas/admin";
+        }
+
+        // Panel administrativo para consultar y filtrar reservas.
+        @PreAuthorize("hasAnyRole('ADMIN', 'ENTRENADOR')")
+        @GetMapping("/admin")
+        public String monitorearReservas(
+                        @RequestParam(required = false) Long claseId,
+                        @RequestParam(required = false) EstadoReserva estado,
+                        Model model) {
+
+                // Consultar las reservas según los filtros seleccionados.
+                model.addAttribute(
+                                "reservas",
+                                reservaService.listarReservas(claseId, estado));
+
+                // Obtener las clases disponibles para el filtro.
+                model.addAttribute(
+                                "clases",
+                                claseRepository.findAllByOrderByFechaAscHoraInicioAsc());
+
+                // Obtener los posibles estados de las reservas.
+                model.addAttribute("estados", EstadoReserva.values());
+
+                // Mantener los filtros seleccionados.
+                model.addAttribute("claseId", claseId);
+                model.addAttribute("estado", estado);
+
+                return "reservas/admin";
+        }
 }

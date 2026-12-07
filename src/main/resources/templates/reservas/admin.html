@@ -1,0 +1,270 @@
+
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Monitoreo de Reservas</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background-color: #f5f6fa;
+        }
+
+        h1 {
+            color: #263238;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background-color: #34495e;
+            color: white;
+        }
+
+        .filtros {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        select {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .boton {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 18px;
+            background-color: #2980b9;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            text-decoration: none;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .btn-limpiar, .btn-volver {
+            background-color: #64748b;
+        }
+
+        .btn-cancelar {
+            background-color: #dc3545;
+        }
+
+        .btn-cancelar:hover {
+            background-color: #b02a37;
+        }
+
+        .activa {
+            background-color: #d4edda;
+            color: #155724;
+            padding: 6px 10px;
+            border-radius: 6px;
+        }
+
+        .cancelada {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 6px 10px;
+            border-radius: 6px;
+        }
+
+        .acciones-finales {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .mensaje {
+            color: green;
+            margin: 15px 0;
+        }
+
+        .error {
+            color: red;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Monitoreo de Reservas</h1>
+
+    <!-- Mensajes de éxito y error -->
+    <div th:if="${mensaje}" class="mensaje">
+        <p th:text="${mensaje}"></p>
+    </div>
+
+    <div th:if="${error}" class="error">
+        <p th:text="${error}"></p>
+    </div>
+
+    <!-- Filtros de búsqueda -->
+    <form th:action="@{/reservas/admin}"
+          method="get" class="filtros">
+
+        <label for="claseId">Clase:</label>
+
+        <select id="claseId" name="claseId">
+
+            <option value="">Todas las clases</option>
+
+            <option th:each="clase : ${clases}"
+                    th:value="${clase.id}"
+                    th:text="${clase.nombre + ' - ' + clase.fecha + ' ' + clase.horaInicio}"
+                    th:selected="${clase.id == claseId}">
+            </option>
+
+        </select>
+
+        <label for="estado">Estado:</label>
+
+        <select id="estado" name="estado">
+
+            <option value="">Todos los estados</option>
+
+            <option th:each="e : ${estados}"
+                    th:value="${e}"
+                    th:text="${e}"
+                    th:selected="${e == estado}">
+            </option>
+
+        </select>
+
+        <button type="submit" class="boton">
+            Filtrar
+        </button>
+
+        <a th:href="@{/reservas/admin}"
+           class="boton btn-limpiar">
+            Limpiar
+        </a>
+
+    </form>
+
+    <!-- Tabla de reservas -->
+    <table>
+
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Cliente</th>
+                <th>Clase</th>
+                <th>Fecha de clase</th>
+                <th>Hora de inicio</th>
+                <th>Fecha de reserva</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            <tr th:each="reserva : ${reservas}">
+
+                <td th:text="${reserva.id}"></td>
+
+                <td th:text="${reserva.cliente.nombre}"></td>
+
+                <td th:text="${reserva.clase.nombre}"></td>
+
+                <td th:text="${reserva.clase.fecha}"></td>
+
+                <td th:text="${reserva.clase.horaInicio}"></td>
+
+                <td th:text="${#temporals.format(reserva.fechaReserva, 'dd/MM/yyyy HH:mm')}"></td>
+
+                <td>
+                    <span th:if="${reserva.estado.name() == 'ACTIVA'}"
+                          class="activa">
+                        ACTIVA
+                    </span>
+
+                    <span th:if="${reserva.estado.name() == 'CANCELADA'}"
+                          class="cancelada">
+                        CANCELADA
+                    </span>
+                </td>
+
+                <td>
+
+                    <!-- R8: Cancelación exclusiva del administrador -->
+                    <form th:if="${reserva.estado.name() == 'ACTIVA' and #authorization.expression('hasRole(''ADMIN'')')}"
+                          th:action="@{/reservas/admin/cancelar/{reservaId}(reservaId=${reserva.id})}"
+                          method="post"
+                          onsubmit="return confirm('¿Desea cancelar esta reserva?');">
+
+                        <button type="submit"
+                                class="boton btn-cancelar">
+                            Cancelar
+                        </button>
+
+                    </form>
+
+                    <span th:if="${reserva.estado.name() == 'CANCELADA' or !#authorization.expression('hasRole(''ADMIN'')')}">
+                        No disponible
+                    </span>
+
+                </td>
+
+            </tr>
+
+            <tr th:if="${#lists.isEmpty(reservas)}">
+                <td colspan="8">
+                    No se encontraron reservas.
+                </td>
+            </tr>
+
+        </tbody>
+
+    </table>
+
+    <!-- Botones inferiores -->
+    <div class="acciones-finales">
+
+        <a th:if="${#authorization.expression('hasRole(''ADMIN'')')}"
+           th:href="@{/usuarios}"
+           class="boton btn-volver">
+            Volver
+        </a>
+
+        <a th:if="${#authorization.expression('hasRole(''ENTRENADOR'')')}"
+           th:href="@{/usuarios/mi-perfil}"
+           class="boton btn-volver">
+            Volver
+        </a>
+
+        <form th:action="@{/logout}" method="post">
+            <button type="submit"
+                    class="boton btn-cancelar">
+                Cerrar sesión
+            </button>
+        </form>
+
+    </div>
+
+</body>
+
+</html>

@@ -146,6 +146,12 @@
                 Mis clases asignadas
             </a>
 
+            <!-- Permite al entrenador consultar las reservas -->
+            <a th:if="${usuario.rol == 'ENTRENADOR' and #authentication.name == usuario.username}"
+                th:href="@{/reservas/admin}" class="boton" style="background-color: #64748b;">
+                Monitoreo de reservas
+            </a>
+
             <!-- Reservar clases: solo en el perfil propio del cliente -->
             <a th:if="${usuario.rol == 'CLIENTE' and #authentication.name == usuario.username}"
                 th:href="@{/reservas/clases}" class="boton" style="background-color: #198754;">
@@ -156,6 +162,12 @@
             <a th:if="${usuario.rol == 'CLIENTE' and #authentication.name == usuario.username}"
                 th:href="@{/reservas/mis-reservas}" class="boton" style="background-color: #64748b;">
                 Mis reservaciones
+            </a>
+
+            <!-- Consultar el estado y el historial de pagos del cliente -->
+            <a th:if="${usuario.rol == 'CLIENTE' and #authentication.name == usuario.username}"
+                th:href="@{/pagos/mi-estado}" class="boton" style="background-color: #64748b;">
+                Mi estado de pago
             </a>
 
 

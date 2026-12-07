@@ -1,0 +1,144 @@
+
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Registrar pago</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 30px;
+        }
+
+        .contenedor {
+            background-color: white;
+            max-width: 600px;
+            margin: auto;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #263445;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin-top: 6px;
+            box-sizing: border-box;
+        }
+
+        .boton {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 10px 15px;
+            background-color: #2471a3;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .mensaje {
+            color: green;
+            margin-top: 15px;
+        }
+
+        .error {
+            color: red;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="contenedor">
+
+    <h1>Registrar pago de membresía</h1>
+
+    <!-- Mensaje cuando el pago se registra correctamente -->
+    <p class="mensaje" th:if="${mensaje}" th:text="${mensaje}"></p>
+
+    <!-- Mensaje cuando ocurre algún error -->
+    <p class="error" th:if="${error}" th:text="${error}"></p>
+
+    <!-- Formulario para registrar un pago -->
+    <form th:action="@{/pagos/registrar}" method="post">
+
+        <!-- Seleccionar el cliente que realiza el pago -->
+        <label for="usuarioId">Cliente:</label>
+
+        <select id="usuarioId" name="usuarioId" required>
+            <option value="">Seleccione un cliente</option>
+
+            <option th:each="cliente : ${clientes}"
+                    th:value="${cliente.id}"
+                    th:text="${cliente.nombre + ' - ' + cliente.username}">
+            </option>
+        </select>
+
+        <!-- Fecha en que se realiza el pago -->
+        <label for="fechaPago">Fecha de pago:</label>
+
+        <input type="date"
+               id="fechaPago"
+               name="fechaPago"
+               th:value="${fechaHoy}"
+               required>
+
+        <!-- Monto pagado por el cliente -->
+        <label for="monto">Monto del pago (₡):</label>
+
+        <input type="number"
+               id="monto"
+               name="monto"
+               min="0.01"
+               step="0.01"
+               placeholder="Ejemplo: 15000"
+               required>
+
+        <!-- Fecha hasta la que queda cubierta la membresía -->
+        <label for="fechaVencimiento">Fecha de vencimiento:</label>
+
+        <input type="date"
+               id="fechaVencimiento"
+               name="fechaVencimiento"
+               required>
+
+        <!-- Botón para guardar el pago -->
+        <button type="submit" class="boton">
+            Registrar pago
+        </button>
+
+    </form>
+
+    <!-- Regresar al listado de clientes morosos -->
+    <a th:href="@{/pagos/morosos}" class="boton"
+       style="background-color: #dc3545;">
+        Clientes morosos
+    </a>
+
+    <!-- Regresar al perfil -->
+    <a th:href="@{/usuarios/mi-perfil}" class="boton"
+       style="background-color: #64748b;">
+        Volver al perfil
+    </a>
+
+</div>
+
+</body>
+</html>

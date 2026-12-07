@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi estado de pago</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .contenedor {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+        }
+
+        h1, h2 {
+            color: #243447;
+        }
+
+        .estado {
+            padding: 15px;
+            border-radius: 6px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .al-dia {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .moroso {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background-color: #243447;
+            color: white;
+        }
+
+        .boton {
+            display: inline-block;
+            padding: 10px 16px;
+            background-color: #64748b;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="contenedor">
+
+        <h1>Mi estado de pago</h1>
+
+        <p>
+            <strong>Cliente:</strong>
+            <span th:text="${usuario.nombre}"></span>
+        </p>
+
+        <div th:if="${estado == 'AL DÍA'}" class="estado al-dia">
+            Tu membresía está al día. Puedes reservar clases.
+        </div>
+
+        <div th:if="${estado == 'MOROSO'}" class="estado moroso">
+            Tu membresía está morosa. Debes realizar un pago para poder reservar clases.
+        </div>
+
+        <h2>Historial de pagos</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha de pago</th>
+                    <th>Monto</th>
+                    <th>Fecha de vencimiento</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr th:each="pago : ${pagos}">
+                    <td th:text="${pago.fechaPago}"></td>
+                    <td th:text="${'₡' + pago.monto}"></td>
+                    <td th:text="${pago.fechaVencimiento}"></td>
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(pagos)}">
+                    <td colspan="3">No tienes pagos registrados.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <a th:href="@{/usuarios/mi-perfil}" class="boton">
+            Volver a mi perfil
+        </a>
+
+    </div>
+
+</body>
+</html>

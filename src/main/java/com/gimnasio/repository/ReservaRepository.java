@@ -26,4 +26,10 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
     // Busca las reservas de un cliente según su estado.
     List<Reserva> findByCliente_IdAndEstado(
             Long clienteId, EstadoReserva estado);
+
+    // Busca todas las reservas de una clase.
+    List<Reserva> findByClase_Id(Long claseId);
+
+    // Busca todas las reservas según su estado.
+    List<Reserva> findByEstado(EstadoReserva estado);
 }
